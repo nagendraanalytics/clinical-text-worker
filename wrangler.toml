@@ -1,0 +1,20 @@
+name = "clinical-text-worker"
+main = "src/worker.js"
+compatibility_date = "2026-12-29"
+
+[observability]
+enabled = true
+
+[vars]
+# Pages allowed to call this worker. Add your own, separated by commas.
+ALLOWED_ORIGINS = "https://nagendraanalytics.github.io"
+# claude-haiku-5-5 is cheapest, claude-sonnet-5-6 writes better, claude-opus-5-6 is best and dearest.
+MODEL = "claude-sonnet-5-6"
+# Requests allowed from one address in a day. Needs the KV namespace below to work.
+DAILY_LIMIT = "200"
+
+# Optional: a KV namespace for the daily limit. Create it, then put its id here.
+#   npx wrangler kv namespace create RATE
+# [[kv_namespaces]]
+# binding = "RATE"
+# id = "paste-the-id-here"
