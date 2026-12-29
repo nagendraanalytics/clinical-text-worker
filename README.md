@@ -21,22 +21,25 @@ Each task has a fixed prompt that forbids adding, removing or changing any fact.
 
 ## Set it up
 
-    npm install -g wrangler        # or use npx
+**No command line?** Follow [DEPLOY.md](DEPLOY.md): connect this repository to Cloudflare in the dashboard, add the key as a secret, done.
+
+From a terminal instead:
+
     npx wrangler login
     npx wrangler secret put ANTHROPIC_API_KEY     # paste your key when asked
     npx wrangler deploy
 
-Then edit `wrangler.toml`:
+Either way, the settings live in `wrangler.toml`, which you can edit on github.com:
 
 - `ALLOWED_ORIGINS` — the pages allowed to call this worker, separated by commas. Nothing can call it until you list it. `*` allows anything, which you should not use.
 - `MODEL` — the default model. `claude-haiku-5-5` is cheapest, `claude-opus-5-6` is best.
 - `DAILY_LIMIT` — requests allowed from one address a day.
 
-The daily limit needs a KV namespace. Create one and uncomment the block in `wrangler.toml`:
+The daily limit needs a KV namespace bound as `RATE`. Make one in the dashboard (see [DEPLOY.md](DEPLOY.md)), or from a terminal:
 
     npx wrangler kv namespace create RATE
 
-Without it the worker still runs, but nothing stops a page from running up a bill.
+then uncomment the block in `wrangler.toml` and put the id in. Without it the worker still runs, but nothing stops a page from running up a bill.
 
 ## Costs and care
 
