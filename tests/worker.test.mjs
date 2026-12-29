@@ -70,3 +70,28 @@ test("the daily limit counts and then refuses", async () => {
   assert.equal(other.status, 200, "a different address has its own count");
 });
 test("with no KV the worker still runs", async () => { const r = await handle(REQ({ task: "narrative", text: "hi" }), ENV(), okFetch()); assert.equal(r.status, 200); assert.equal((await r.json()).used, null); });
+
+test("the health check reports the key without revealing it", async () => {
+  const r = await handle(new Request("https://w.example/health", { method: "GET" }), ENV(), async () => { throw new Error("must not call the model"); });
+  assert.equal(r.status, 200);
+  const b = await r.json();
+  assert.equal(b.ok, true);
+  assert.equal(b.key.present, true);
+  assert.equal(b.key.type, "string");
+  assert.equal(b.key.starts_with_sk_ant, false, "sk-test is not a real key prefix");
+  assert.ok(b.bindings.includes("ANTHROPIC_API_KEY"));
+  assert.equal(b.allowed_origins, "https://nagendraanalytics.github.io");
+  const text = JSON.stringify(b);
+  assert.ok(!text.includes("sk-test"), "the key value must never appear");
+});
+test("the health check says plainly when no key is set", async () => {
+  const r = await handle(new Request("https://w.example/health", { method: "GET" }), { ALLOWED_ORIGINS: "https://x" }, async () => {});
+  const b = await r.json();
+  assert.equal(b.key.present, false);
+  assert.equal(b.key.type, "undefined");
+  assert.ok(!b.bindings.includes("ANTHROPIC_API_KEY"));
+});
+test("a plain GET on the root is still refused", async () => {
+  const r = await handle(new Request("https://w.example/", { method: "GET" }), ENV(), async () => {});
+  assert.equal(r.status, 405);
+});

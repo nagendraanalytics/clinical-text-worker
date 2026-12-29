@@ -44,6 +44,8 @@ Return only the numbered questions.`,
   },
 };
 const MODELS = new Set(["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]);
+// Bumped by hand when the worker changes, so /health shows which build is live.
+export const BUILD = "2026-12-29a";
 const json = (body, status, headers) => new Response(JSON.stringify(body), { status, headers: { ...headers, "content-type": "application/json; charset=utf-8" } });
 
 export function allowedOrigin(origin, env) {
@@ -72,6 +74,19 @@ export async function underLimit(env, key) {
 export async function handle(req, env, fetchImpl = fetch) {
   const origin = req.headers.get("Origin") || "", head = cors(origin, env);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: head });
+  // A check you can open in a browser. It never returns the key itself, only whether one is there.
+  if (req.method === "GET" && new URL(req.url).pathname === "/health") {
+    const k = env.ANTHROPIC_API_KEY;
+    return json({
+      ok: true, build: BUILD,
+      key: { present: Boolean(k), type: typeof k, length: typeof k === "string" ? k.length : null, starts_with_sk_ant: typeof k === "string" && k.startsWith("sk-ant-") },
+      model: env.MODEL ?? null,
+      allowed_origins: env.ALLOWED_ORIGINS ?? null,
+      daily_limit: env.DAILY_LIMIT ?? null,
+      rate_kv: Boolean(env.RATE),
+      bindings: Object.keys(env ?? {}).sort(),
+    }, 200, head);
+  }
   if (req.method !== "POST") return json({ error: "Send a POST request." }, 405, head);
   if (!allowedOrigin(origin, env)) return json({ error: "This page is not on the allowed list for this worker." }, 403, head);
   if (!env.ANTHROPIC_API_KEY) return json({ error: "The worker has no API key set. Add ANTHROPIC_API_KEY as a secret." }, 500, head);

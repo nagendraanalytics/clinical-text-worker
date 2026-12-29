@@ -59,3 +59,18 @@ Open the worker's address in a browser tab. You should see:
     {"error":"Send a POST request."}
 
 That means it is running. If you get "This page is not on the allowed list", that is also fine: it means the origin check is doing its job, because a browser address bar sends no `Origin` header the worker recognises.
+
+## Checking the key is really set
+
+Open this in a browser after deploying:
+
+    https://clinical-text-worker.<your-name>.workers.dev/health
+
+It answers with JSON and never shows the key itself. What to look for:
+
+- `"key": { "present": true, "starts_with_sk_ant": true }` — the secret is bound and looks like an Anthropic key.
+- `"present": false` — the Worker cannot see `ANTHROPIC_API_KEY`. Check the spelling in
+  Settings -> Variables and Secrets, that it was added as a **Secret**, and that you pressed
+  **Deploy** afterwards.
+- `"bindings"` lists every name the Worker can see, so a typo shows up straight away.
+- `"build"` tells you which version is live, so you can be sure a redeploy went through.
