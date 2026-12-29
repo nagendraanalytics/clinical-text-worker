@@ -95,3 +95,21 @@ test("a plain GET on the root is still refused", async () => {
   const r = await handle(new Request("https://w.example/", { method: "GET" }), ENV(), async () => {});
   assert.equal(r.status, 405);
 });
+
+test("an API error is passed through in the user's words, without the key", async () => {
+  const f = async () => new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "model: claude-nope not found" } }), { status: 404, headers: { "content-type": "application/json" } });
+  const r = await handle(REQ({ task: "narrative", text: "hi" }), ENV(), f);
+  assert.equal(r.status, 502);
+  const b = await r.json();
+  assert.match(b.error, /The API said: model: claude-nope not found/);
+  assert.equal(b.status, 404);
+  assert.equal(b.model, "claude-sonnet-5-6");
+  assert.ok(!JSON.stringify(b).includes("sk-test"));
+});
+test("a refused key still reads plainly even with no body", async () => {
+  const f = async () => new Response("not json", { status: 401 });
+  const r = await handle(REQ({ task: "narrative", text: "hi" }), ENV(), f);
+  const b = await r.json();
+  assert.equal(b.error, "The API key was refused.");
+  assert.equal(r.status, 500);
+});

@@ -45,7 +45,7 @@ Return only the numbered questions.`,
 };
 const MODELS = new Set(["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]);
 // Bumped by hand when the worker changes, so /health shows which build is live.
-export const BUILD = "2026-12-29a";
+export const BUILD = "2026-12-29b";
 const json = (body, status, headers) => new Response(JSON.stringify(body), { status, headers: { ...headers, "content-type": "application/json; charset=utf-8" } });
 
 export function allowedOrigin(origin, env) {
@@ -111,8 +111,12 @@ export async function handle(req, env, fetchImpl = fetch) {
     });
   } catch { return json({ error: "The worker could not reach the model." }, 502, head); }
   if (!res.ok) {
+    // Pass the API's own wording through. It names the real problem (wrong model, no credit,
+    // key not allowed) and never contains the key itself.
+    let said = "";
+    try { const e = await res.json(); said = String(e?.error?.message ?? e?.message ?? "").slice(0, 300); } catch { /* not JSON */ }
     const detail = res.status === 401 ? "The API key was refused." : res.status === 429 ? "The model is rate limited. Wait a moment." : res.status >= 500 ? "The model had a problem. Try again." : "The model refused the request.";
-    return json({ error: detail, status: res.status }, res.status === 401 ? 500 : 502, head);
+    return json({ error: said ? `${detail} The API said: ${said}` : detail, status: res.status, model }, res.status === 401 ? 500 : 502, head);
   }
   let data; try { data = await res.json(); } catch { return json({ error: "The model sent something unreadable." }, 502, head); }
   const out = (data?.content ?? []).filter((p) => p?.type === "text").map((p) => p.text).join("").trim();
