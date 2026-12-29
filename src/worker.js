@@ -45,7 +45,7 @@ Return only the numbered questions.`,
 };
 const MODELS = new Set(["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"]);
 // Bumped by hand when the worker changes, so /health shows which build is live.
-export const BUILD = "2026-12-29b";
+export const BUILD = "2026-12-29c";
 const json = (body, status, headers) => new Response(JSON.stringify(body), { status, headers: { ...headers, "content-type": "application/json; charset=utf-8" } });
 
 export function allowedOrigin(origin, env) {
@@ -106,7 +106,8 @@ export async function handle(req, env, fetchImpl = fetch) {
     res = await fetchImpl("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: task.out, temperature: 0.2, system: task.system,
+      // No temperature: the current models reject it as deprecated.
+      body: JSON.stringify({ model, max_tokens: task.out, system: task.system,
         messages: [{ role: "user", content: `Here is the draft. Improve it and return only the improved text.\n\n<draft>\n${text}\n</draft>` }] }),
     });
   } catch { return json({ error: "The worker could not reach the model." }, 502, head); }

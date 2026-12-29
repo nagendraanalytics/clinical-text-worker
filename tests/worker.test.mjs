@@ -113,3 +113,13 @@ test("a refused key still reads plainly even with no body", async () => {
   assert.equal(b.error, "The API key was refused.");
   assert.equal(r.status, 500);
 });
+
+test("the call to the model carries no deprecated temperature", async () => {
+  const cap = {};
+  const r = await handle(REQ({ task: "narrative", text: "A draft." }), ENV(), okFetch(cap));
+  assert.equal(r.status, 200);
+  assert.ok(!("temperature" in cap.body), "temperature must not be sent");
+  assert.equal(cap.body.model, "claude-sonnet-5-6");
+  assert.equal(cap.init.headers["x-api-key"], "sk-test");
+  assert.equal((await r.json()).text, "A better narrative.");
+});
